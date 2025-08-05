@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrollable Vertical Calendar with Hover Popup</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #f5e6e8;
+            overflow-y: auto;
+            height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            margin-bottom: 10px;
+        }
+        .day {
+            width: 100%;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5e6e8;
+            border-radius: 5px;
+            font-size: 14px;
+            position: relative;
+            cursor: pointer;
+        }
+        .day-name {
+            font-weight: bold;
+            background-color: #e6c3ca;
+        }
+        .event {
+            font-size: 10px;
+            text-align: center;
+        }
+        .prev-month {
+            color: #ccc;
+            opacity: 0.5;
+        }
+        .current-month {
+            color: #333;
+        }
+        .popup {
+            display: none;
+            position: absolute;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 5px 10px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            z-index: 10;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+        .day:hover .popup {
+            display: block;
+        }
+        .popup span {
+            display: block;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .popup span:hover {
+            color: #007bff;
+        }
+        @media (max-width: 480px) {
+            .days {
+                grid-template-columns: repeat(7, 1fr);
+            }
+            .day {
+                height: 35px;
+            }
+            .popup {
+                top: -35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="calendarContainer"></div>
+
+    <script>
+        function generateCalendar(month, year) {
+            const container = document.createElement('div');
+            container.className = 'container';
+            
+            const header = document.createElement('div');
+            header.className = 'calendar-header';
+            header.innerHTML = `<h2>${new Date(year, month).toLocaleString('default', { month: 'short' })} ${year}</h2>`;
+            container.appendChild(header);
+
+            const days = document.createElement('div');
+            days.className = 'days';
+
+            const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            dayNames.forEach(day => {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'day day-name';
+                dayElement.textContent = day;
+                days.appendChild(dayElement);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const prevMonthDays = new Date(year, month, 0).getDate();
+            let date = 1;
+
+            for (let i = 0; i < 6; i++) {
+                for (let j = 0; j < 7; j++) {
+                    if (i === 0 && j < firstDay) {
+                        const dayElement = document.createElement('div');
+                        dayElement.className = 'day prev-month';
+                        dayElement.textContent = prevMonthDays - (firstDay - j - 1);
+                        days.appendChild(dayElement);
+                    } else if (date <= daysInMonth) {
+                        const dayElement = document.createElement('div');
+                        dayElement.className = 'day current-month';
+                        dayElement.textContent = date;
+                        const popup = document.createElement('div');
+                        popup.className = 'popup';
+                        popup.innerHTML = `
+                            <span>Create Entry</span>
+                            <span>Open Entry</span>
+                            <span>View on this Day</span>
+                        `;
+                        dayElement.appendChild(popup);
+                        days.appendChild(dayElement);
+                        date++;
+                    }
+                }
+                if (date > daysInMonth) break;
+            }
+
+            container.appendChild(days);
+            return container;
+        }
+
+        function loadCalendars() {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            const calendarContainer = document.getElementById('calendarContainer');
+
+            let month = currentMonth;
+            let year = currentYear;
+
+            while (true) {
+                const calendar = generateCalendar(month, year);
+                calendarContainer.appendChild(calendar);
+
+                month++;
+                if (month > 11) {
+                    month = 0;
+                    year++;
+                }
+                if (year - currentYear > 1) break;
+            }
+        }
+
+        window.onload = loadCalendars;
+
+        window.addEventListener('scroll', () => {
+            if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 100) {
+                const lastCalendar = document.querySelector('.container:last-child .calendar-header h2');
+                const [monthStr, yearStr] = lastCalendar.textContent.split(' ');
+                let month = new Date(`${monthStr} 1, ${yearStr}`).getMonth();
+                let year = parseInt(yearStr);
+
+                month++;
+                if (month > 11) {
+                    month = 0;
+                    year++;
+                }
+
+                const newCalendar = generateCalendar(month, year);
+                document.getElementById('calendarContainer').appendChild(newCalendar);
+            }
+        });
+    </script>
+</body>
+</html>
